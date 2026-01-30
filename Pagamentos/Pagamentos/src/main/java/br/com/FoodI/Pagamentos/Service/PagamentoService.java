@@ -3,21 +3,27 @@ import br.com.FoodI.Pagamentos.DTO.PagamentoDTO;
 import br.com.FoodI.Pagamentos.Model.Pagamento;
 import br.com.FoodI.Pagamentos.Model.Status;
 import br.com.FoodI.Pagamentos.Repository.PagamentoRepository;
+import br.com.FoodI.Pagamentos.http.PedidoClient;
 import jakarta.persistence.EntityNotFoundException;
 import org.modelmapper.ModelMapper;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+
+import java.util.Optional;
 
 
 @Service
 public class PagamentoService {
     private final PagamentoRepository repository;
     private final ModelMapper modelMapper;
+    private final PedidoClient pedido;
 
-    public PagamentoService(PagamentoRepository repository, ModelMapper modelMapper) {
+    public PagamentoService(PagamentoRepository repository, ModelMapper modelMapper, PedidoClient pedido) {
         this.repository = repository;
         this.modelMapper = modelMapper;
+        this.pedido = pedido;
     }
 
     public Page<PagamentoDTO> obterTodos(Pageable paginacao) {
@@ -50,5 +56,28 @@ public class PagamentoService {
 
     public void excluirPagamento(Long id) {
         repository.deleteById(id);
+    }
+
+    public void confirmarPagamento(Long id){
+        Optional<Pagamento> pagamento = repository.findById(id);
+
+        if (!pagamento.isPresent()) {
+            throw new EntityNotFoundException();
+        }
+
+        pagamento.get().setStatus(Status.Confirmado);
+        repository.save(pagamento.get());
+        pedido.atualizaPagamento(pagamento.get().getPedidoId());
+    }
+    public void alteraStatus(Long id) {
+        Optional<Pagamento> pagamento = repository.findById(id);
+
+        if (!pagamento.isPresent()) {
+            throw new EntityNotFoundException();
+        }
+
+        pagamento.get().setStatus(Status.ConfirmadoSemIntegracao);
+        repository.save(pagamento.get());
+
     }
 }
